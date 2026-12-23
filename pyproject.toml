@@ -2,14 +2,14 @@
 requires = [
   'pdm-backend==2.5.0',
   "requests",
-  "ziglang==0.16.0; sys_platform == 'linux'",
+  "ziglang==0.17.1; sys_platform == 'linux'",
 ]
 build-backend = "pdm.backend"
 
 [project]
 name = "bison-bin"
 description = "Prebuilt GNU Bison packaged as a Python wheel"
-version = "3.8.2.3"
+version = "3.8.2.4"
 readme = "README.md"
 license = { file = "LICENSE" }
 authors = [{ name = "Maintainers" }]
