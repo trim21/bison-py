@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import platform
 import shlex
@@ -13,12 +14,13 @@ from typing import Any
 import requests
 from pdm.backend.hooks import Context
 
+PROJECT_ROOT = Path(__file__).resolve().parent
 NAME = "bison"
-VERSION = "3.8.2"
+VERSION = json.loads((PROJECT_ROOT / "bison.json").read_text(encoding="utf-8"))[
+    "version"
+]
 TARBALL_NAME = f"bison-{VERSION}.tar.xz"
 TARBALL_URL = f"https://ftp.gnu.org/gnu/bison/{TARBALL_NAME}"
-
-PROJECT_ROOT = Path(__file__).parent
 SRC_ROOT = PROJECT_ROOT.joinpath("src")
 VENDORED_TARBALL = SRC_ROOT.joinpath(TARBALL_NAME)
 
