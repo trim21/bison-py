@@ -34,6 +34,7 @@ Issues = "https://github.com/trim21/bison-py/issues"
 [tool.pdm.build]
 package-dir = "src"
 is-purelib = false
+source-includes = ["pdm_build.py", "bison.json", "bison-*.tar.xz"]
 includes = ["src/bison_bin"]
 excludes = ["build/", "dist/", "wheelhouse/", ".gitignore"]
 

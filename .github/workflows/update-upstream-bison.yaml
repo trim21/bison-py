@@ -1,0 +1,59 @@
+name: update upstream bison
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Override upstream version to test PR creation'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: bison-upstream-update
+
+jobs:
+  check-and-pr:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Check and apply upstream version
+        id: check
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$INPUT_VERSION" ]; then
+            python3 scripts/check_bison_upstream.py --version "$INPUT_VERSION"
+          else
+            python3 scripts/check_bison_upstream.py
+          fi
+
+      - name: Update lockfile
+        if: steps.check.outputs.updated == 'true'
+        run: uv lock
+
+      - name: Create pull request
+        if: steps.check.outputs.updated == 'true'
+        uses: peter-evans/create-pull-request@v8.1.4
+        with:
+          token: ${{ github.token }}
+          branch: ci/bison-upstream
+          base: master
+          delete-branch: true
+          title: 'chore(deps): update GNU bison to ${{ steps.check.outputs.version }}'
+          commit-message: 'chore(deps): update GNU bison to ${{ steps.check.outputs.version }}'
+          labels: |
+            dependencies
+          body: |
+            Bump GNU Bison to ${{ steps.check.outputs.version }} from the upstream release listing, reset `pyproject.toml` build number to 0, and update `uv.lock`.
+
+            Opened with `GITHUB_TOKEN`, so CI workflows are not triggered automatically. Close and reopen this PR on GitHub to run CI, then review and merge manually.
