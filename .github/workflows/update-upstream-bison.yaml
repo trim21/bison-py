@@ -23,6 +23,8 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: master
 
       - uses: astral-sh/setup-uv@v10.4.2
 
@@ -41,19 +43,30 @@ jobs:
         if: steps.check.outputs.updated == 'true'
         run: uv lock
 
-      - name: Create pull request
+      - name: Rebuild update branch and create or update pull request
         if: steps.check.outputs.updated == 'true'
-        uses: peter-evans/create-pull-request@v8.1.4
-        with:
-          token: ${{ github.token }}
-          branch: ci/bison-upstream
-          base: master
-          delete-branch: true
-          title: 'chore(deps): update GNU bison to ${{ steps.check.outputs.version }}'
-          commit-message: 'chore(deps): update GNU bison to ${{ steps.check.outputs.version }}'
-          labels: |
-            dependencies
-          body: |
-            Bump GNU Bison to ${{ steps.check.outputs.version }} from the upstream release listing, reset `pyproject.toml` build number to 0, and update `uv.lock`.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 'chore(deps): update GNU bison to ${{ steps.check.outputs.version }}'
+          BODY: |
+            Bump GNU Bison to ${{ steps.check.outputs.version }} from the upstream release listing, rebuilt from latest master with `pyproject.toml` build number reset to 0 and `uv.lock` updated.
 
             Opened with `GITHUB_TOKEN`, so CI workflows are not triggered automatically. Close and reopen this PR on GitHub to run CI, then review and merge manually.
+        run: |
+          set -euo pipefail
+          BRANCH="ci/bison-upstream"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add bison.json pyproject.toml uv.lock
+          if ! git diff --cached --quiet; then
+            git commit -m "$TITLE"
+          fi
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+
+          NUMBER=$(gh pr list --repo "${{ github.repository }}" --state open --head "$BRANCH" --base master --json number --jq '.[0].number // empty')
+          if [ -z "$NUMBER" ]; then
+            gh pr create --repo "${{ github.repository }}" --base master --head "$BRANCH" --title "$TITLE" --body "$BODY" --label dependencies
+          else
+            gh pr edit "$NUMBER" --repo "${{ github.repository }}" --title "$TITLE" --body "$BODY" --add-label dependencies
+          fi
